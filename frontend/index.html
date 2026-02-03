@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Green-Pulse Energy Insights</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 40px; background: #f4f7f6; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { color: #2E8B57; text-align: center; }
+        .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; align-items: center; }
+        select, input, button { padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; }
+        button { background: #2E8B57; color: white; cursor: pointer; border: none; }
+        button:hover { background: #246B43; }
+        #yearContainer { display: flex; align-items: center; gap: 5px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #2E8B57; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        #status { text-align: center; font-weight: bold; color: #555; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌱 Green-Pulse Dashboard</h1>
+
+    <div class="controls">
+        <select id="queryType" onchange="toggleYearInput()">
+            <option value="peak_load">Peak Load (Monthly)</option>
+            <option value="hourly_avg">Hourly Average</option>
+            <option value="top_5_days">Top 5 Highest Usage Days</option>
+        </select>
+
+        <div id="yearContainer">
+            <input type="text" id="yearInput" placeholder="Year (e.g. 2017)" value="2017">
+        </div>
+
+        <button onclick="fetchData()">Run Query</button>
+    </div>
+
+    <p id="status"></p>
+
+    <table id="resultsTable">
+        <thead>
+            <tr>
+                <th>Label</th>
+                <th>Energy Value (MW)</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = "API_GATEWAY_URL"; 
+
+    // Function to hide/show year input based on selection
+    function toggleYearInput() {
+        const type = document.getElementById('queryType').value;
+        const yearContainer = document.getElementById('yearContainer');
+        
+        if (type === 'peak_load') {
+            yearContainer.classList.remove('hidden');
+        } else {
+            yearContainer.classList.add('hidden');
+        }
+    }
+
+    async function fetchData() {
+        const type = document.getElementById('queryType').value;
+        const year = document.getElementById('yearInput').value;
+        const status = document.getElementById('status');
+        const tbody = document.querySelector('#resultsTable tbody');
+
+        status.innerText = "⏳ Running Athena Query... (This may take 5-10s)";
+        tbody.innerHTML = "";
+
+        let url = `${API_URL}?type=${type}`;
+        
+        if(type === 'peak_load') {
+            url += `&year=${year}`;
+        }
+
+        try {
+            const response = await fetch(url);
+            
+            if (!response.ok) {
+                throw new Error(`API Error: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+
+            if (typeof data === 'string') {
+                 status.innerText = "Error: " + data;
+                 return;
+            }
+
+            status.innerText = "✅ Query Complete";
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                const displayValue = isNaN(row.value) ? row.value : parseFloat(row.value).toFixed(2);
+                tr.innerHTML = `<td>${row.label}</td><td>${displayValue}</td>`;
+                tbody.appendChild(tr);
+            });
+
+        } catch (error) {
+            console.error(error);
+            status.innerText = "❌ Failed to fetch data. Ensure API URL is correct.";
+        }
+    }
+
+    toggleYearInput();
+</script>
+
+</body>
+</html>

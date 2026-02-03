@@ -26,9 +26,6 @@ The goal was to design a **cost-efficient, serverless analytics system** that al
 - **AWS Lambda** – Orchestrates query execution
 - **API Gateway** – Exposes query endpoints to a frontend
 
-Architecture Diagram:  
-`architecture/architecture-diagram.png`
-
 ---
 
 ## Data Flow
@@ -46,8 +43,10 @@ Architecture Diagram:
 ### Monthly Peak Load
 ```sql
 SELECT
-  year,
-  month,
-  MAX(energy_usage) AS peak_load
-FROM energy_data
-GROUP BY year, month;
+    substr(datetime, 6, 2) AS month,
+    MAX(aep_mw) AS peak_load
+FROM "green_pulse_db"."green_pulse_raw_data_aashiq" 
+WHERE substr(datetime, 1, 4) = '2017'
+GROUP BY substr(datetime, 6, 2)
+ORDER BY month;
+```
